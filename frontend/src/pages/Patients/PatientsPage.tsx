@@ -128,9 +128,17 @@ export default function PatientsPage() {
 
       {loading ? (
         <div className="flex justify-center py-16"><Spinner size={24} /></div>
-      ) : error ? (
+      ) : error && visiblePatients.length === 0 ? (
         <ErrorState message={error} onRetry={reload} />
-      ) : filtered.length === 0 ? (
+      ) : (
+        <>
+          {error && user?.role === 'admin' && (
+            <div className="flex items-center justify-between rounded-xl border border-status-warning/30 bg-status-warning/5 px-4 py-3 text-sm text-ink-muted">
+              <span>Live patient data is unavailable. Showing frontend sample patients.</span>
+              <button onClick={reload} className="btn-ghost">Retry</button>
+            </div>
+          )}
+          {filtered.length === 0 ? (
         <EmptyState title="No patients found" description="Try adjusting your search or filters." />
       ) : (
         <div className="card overflow-hidden">
@@ -168,6 +176,8 @@ export default function PatientsPage() {
             </tbody>
           </table>
         </div>
+          )}
+        </>
       )}
       {adding && <NewPatientDialog onClose={() => setAdding(false)} onCreated={() => { setAdding(false); reload() }} />}
     </div>
