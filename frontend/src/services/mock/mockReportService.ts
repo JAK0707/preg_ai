@@ -15,6 +15,7 @@ export const mockReportService = {
   },
   async exportUrl(id: string): Promise<string> {
     await delay(200)
+    void id
     // In demo mode there is no real file — the UI should communicate this clearly.
     return ''
   },

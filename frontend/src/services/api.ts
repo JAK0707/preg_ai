@@ -30,7 +30,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
         ...(options.headers || {}),
       },
     })
-  } catch (err) {
+  } catch {
     // Network-level failure — backend unreachable. Callers should catch this
     // and fall back to demo mode rather than crashing the UI.
     throw new ApiError('BACKEND_UNREACHABLE', 0)

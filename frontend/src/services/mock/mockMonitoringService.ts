@@ -11,7 +11,7 @@ export const mockMonitoringService = {
       patientId,
       startedAt: new Date().toISOString(),
       endedAt: null,
-      status: 'active',
+      status: 'initialized',
       durationSeconds: 0,
       connection: 'demo',
       mode: 'demo',

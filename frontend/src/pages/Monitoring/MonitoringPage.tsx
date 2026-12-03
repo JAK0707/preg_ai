@@ -5,6 +5,7 @@ import { usePatients } from '@/hooks/usePatients'
 import { useMultiChannel } from '@/hooks/useMultiChannel'
 import { useChartColors } from '@/hooks/useChartColors'
 import { useAppMode } from '@/context/AppModeContext'
+import { useAuth } from '@/context/AuthContext'
 import { Card } from '@/components/common/Card'
 import { PageHeader } from '@/components/common/PageHeader'
 import { SimulatedBadge } from '@/components/common/SimulatedBadge'
@@ -17,7 +18,8 @@ import { computeActivity, computeQuality } from '@/lib/quality'
 import { CHANNEL_COLORS, CHANNEL_IDS, FS, generate24hTimeline } from '@/services/mock/mockChannels'
 import { mockAlerts } from '@/services/mock/mockData'
 import { monitoringService } from '@/services/monitoringService'
-import type { ConnectionState, MonitoringSession } from '@/types'
+import type { Alert, ConnectionState, MonitoringSession } from '@/types'
+import { demoSimulationService, type DemoEvent, type DemoReading } from '@/services/demoSimulationService'
 
 const DOT = { good: 'bg-status-normal', fair: 'bg-status-warning', poor: 'bg-status-critical' } as const
 
@@ -26,20 +28,49 @@ export default function MonitoringPage() {
   const { sessionId } = useParams<{ sessionId?: string }>()
   const { patients } = usePatients()
   const { isDemoMode } = useAppMode()
-  const [patientId, setPatientId] = useState('')
+  const { user } = useAuth()
+  const remoteDemo = Boolean(user?.isDemo)
+  const [patientId, setPatientId] = useState('DEMO-PATIENT')
   const [session, setSession] = useState<MonitoringSession | null>(null)
   const [elapsed, setElapsed] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [demoAlerts, setDemoAlerts] = useState<Alert[]>([])
+  const [streamConnection, setStreamConnection] = useState<ConnectionState>('disconnected')
 
   const mc = useMultiChannel(false)
-  const { windowed } = mc
-  const patient = patients.find((p) => p.id === (session?.patientId ?? patientId)) || patients[0]
+  const { windowed, clear, pushExternal, setRunning } = mc
+  const patient = remoteDemo ? { id: 'DEMO-PATIENT', name: 'Demo Patient', age: 28, gestationalAgeWeeks: 28, gravida: 1, para: 0, riskFlag: 'normal' as const, lastSessionAt: null, assignedClinician: 'PREG AI Demo', tags: ['DEMO'] } : patients.find((p) => p.id === (session?.patientId ?? patientId)) || patients[0]
   const live = session?.status === 'active'
 
   useEffect(() => {
-    if (!patientId && patients[0]) setPatientId(patients[0].id)
-  }, [patients, patientId])
+    if (remoteDemo) return
+    if (!remoteDemo && !patientId && patients[0]) setPatientId(patients[0].id)
+  }, [patients, patientId, remoteDemo])
+
+  useEffect(() => {
+    if (!remoteDemo) return
+    let lastSequence = 0
+    const applyReading = (reading: DemoReading) => {
+      if (reading.sequence <= lastSequence) return
+      lastSequence = reading.sequence
+      pushExternal(reading.points)
+      if (reading.alert) setDemoAlerts((items) => [{ id: `DEMO-${reading.sequence}`, severity: (reading.severity === 'critical' ? 'critical' : 'warning') as Alert['severity'], message: `DEMO/SIMULATION: ${reading.alert}`, timestamp: reading.generatedAt, acknowledged: false }, ...items].slice(0, 12))
+    }
+    demoSimulationService.session().then((s) => { if (s) setSession(s) }).catch(() => setError('Unable to connect to the shared demo session.'))
+    return demoSimulationService.subscribe((event: DemoEvent) => {
+      if (event.type === 'snapshot') {
+        clear()
+        lastSequence = 0
+        if (event.session) setSession(event.session)
+        event.readings?.forEach(applyReading)
+      } else if (event.type === 'session' && event.session) {
+        setSession((previous) => { if (previous?.id !== event.session?.id) setDemoAlerts([]); return event.session || null })
+      } else if (event.type === 'reading' && event.reading) {
+        applyReading(event.reading)
+      }
+    }, (state) => { setStreamConnection(state); if (state === 'connected') setError(null) })
+  }, [remoteDemo, clear, pushExternal])
 
   // Clock only runs while the session is active.
   useEffect(() => {
@@ -54,17 +85,19 @@ export default function MonitoringPage() {
     try {
       if (reset) setElapsed(0)
       setSession(await fn())
-      mc.setRunning(running)
+      if (!remoteDemo) setRunning(running)
     } catch {
       setError('The monitoring service did not respond. Please try again.')
     } finally {
       setBusy(false)
     }
   }
-  const handleStart = () => patient && run(() => monitoringService.start(patient.id), true, true)
+  const handleStart = () => patient && (remoteDemo
+    ? (async () => { setBusy(true); setError(null); try { setElapsed(0); setSession(await demoSimulationService.initialize()); clear() } catch { setError('The shared demo session could not be initialized.') } finally { setBusy(false) } })()
+    : run(() => monitoringService.start(patient.id), false, true))
   const handlePause = () => session && run(() => monitoringService.pause(session.id), false)
   const handleResume = () => patient && session && run(() => monitoringService.start(patient.id).then((s) => ({ ...s, id: session.id })), true)
-  const handleStop = () => session && run(() => monitoringService.stop(session.id), false)
+  const handleStop = () => session && (remoteDemo ? run(() => demoSimulationService.stop(session.id), false) : run(() => monitoringService.stop(session.id), false))
 
   const win = useMemo(() => windowed(120), [windowed])
   const quality = useMemo(() => computeQuality(windowed(60).data), [windowed])
@@ -75,7 +108,9 @@ export default function MonitoringPage() {
 
   const mm = String(Math.floor(elapsed / 60)).padStart(2, '0')
   const ss = String(elapsed % 60).padStart(2, '0')
-  const connection: ConnectionState = !session ? (isDemoMode ? 'demo' : 'disconnected') : live ? (isDemoMode ? 'demo' : 'connected') : 'stale'
+  const connection: ConnectionState = remoteDemo && live
+    ? streamConnection === 'connected' ? 'demo' : streamConnection
+    : !session ? (isDemoMode ? 'demo' : 'disconnected') : live ? (isDemoMode ? 'demo' : 'connected') : 'stale'
   const idle = !session || session.status === 'completed'
 
   return (
@@ -113,6 +148,8 @@ export default function MonitoringPage() {
           </div>
           <div className="ml-auto flex items-center gap-2">
             {idle && <button onClick={handleStart} disabled={busy || !patient} className="btn-primary disabled:opacity-60">Start session</button>}
+            {remoteDemo && session?.status === 'initialized' && <span className="text-xs text-status-demo">Waiting for remote START SIMULATION</span>}
+            {remoteDemo && live && <span className="rounded-full bg-status-demo/10 px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wide text-status-demo">DEMO · {(session as (MonitoringSession & { pattern?: string }) | null)?.pattern || 'SELECTING PATTERN'}</span>}
             {session?.status === 'active' && <button onClick={handlePause} disabled={busy} className="btn-ghost">Pause</button>}
             {session?.status === 'paused' && <button onClick={handleResume} disabled={busy} className="btn-primary">Resume</button>}
             {session && session.status !== 'completed' && (
@@ -222,7 +259,7 @@ export default function MonitoringPage() {
           <AnatomyViewer height={340} channels={quality.channels} showList={false} />
         </Card>
         <div className="min-w-0 space-y-4">
-          <AlertsPanel alerts={mockAlerts} />
+          <AlertsPanel alerts={remoteDemo ? demoAlerts : mockAlerts} />
           <Card title="Channel status">
             <ul className="space-y-2.5">
               {quality.channels.map((q, i) => (

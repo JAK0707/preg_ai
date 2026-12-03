@@ -5,6 +5,7 @@ import { useAuth } from '@/context/AuthContext'
 import { Spinner } from '@/components/common/Spinner'
 
 const DEMO_ACCOUNTS = [
+  { role: 'Dedicated remote simulation demo', email: 'demo@pregai.demo' },
   { role: 'Admin', email: 'admin@pregai.demo' },
   { role: 'Clinician', email: 'clinician@pregai.demo' },
   { role: 'Researcher', email: 'researcher@pregai.demo' },
@@ -113,7 +114,7 @@ export default function LoginPage() {
               <button
                 key={a.email}
                 type="button"
-                onClick={() => { setEmail(a.email); setPassword('demo1234') }}
+              onClick={() => { setEmail(a.email); setPassword('demo1234') }}
                 className="flex w-full items-center justify-between rounded px-2 py-1 text-left text-xs text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink"
               >
                 <span>{a.role}</span>

@@ -6,3 +6,4 @@ numpy
 scipy
 scikit-learn
 python-dotenv
+redis>=5.0

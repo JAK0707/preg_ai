@@ -16,6 +16,7 @@ import { patientService } from '@/services/patientService'
 import { riskService } from '@/services/riskService'
 import { useAppMode } from '@/context/AppModeContext'
 import type { MonitoringSession, Patient, RiskAssessment } from '@/types'
+import { useAuth } from '@/context/AuthContext'
 
 function Icon({ d }: { d: string }) {
   return (
@@ -30,23 +31,24 @@ interface RecentSession { session: MonitoringSession; patient: Patient }
 export default function DashboardPage() {
   const { patients, loading } = usePatients()
   const { isDemoMode } = useAppMode()
-  const mc = useMultiChannel()
+  const { user } = useAuth()
+  const mc = useMultiChannel(!user?.isDemo)
   const { windowed } = mc
   const [risk, setRisk] = useState<RiskAssessment | null>(null)
   const [recent, setRecent] = useState<RecentSession[] | null>(null)
-
   const quality = useMemo(() => computeQuality(windowed(60).data), [windowed])
   const latestPatient = patients[1] ?? patients[0]
 
   useEffect(() => {
-    if (!latestPatient) return
+    if (user?.isDemo || !latestPatient) return
     let cancelled = false
     riskService.getForSession(`SES-${latestPatient.id}-0`, latestPatient.id).then((r) => !cancelled && setRisk(r)).catch(() => !cancelled && setRisk(null))
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [latestPatient?.id])
+  }, [latestPatient?.id, user?.isDemo])
 
   useEffect(() => {
+    if (user?.isDemo) { setRecent([]); return }
     if (!patients.length) return
     let cancelled = false
     Promise.all(patients.slice(0, 6).map(async (p) => (await patientService.sessions(p.id)).map((s) => ({ session: s, patient: p }))))
@@ -57,7 +59,14 @@ export default function DashboardPage() {
       })
       .catch(() => !cancelled && setRecent([]))
     return () => { cancelled = true }
-  }, [patients])
+  }, [patients, user?.isDemo])
+
+  if (user?.isDemo) return (
+    <div className="space-y-6">
+      <PageHeader title="Overview" subtitle="Dedicated demo workspace. No patient records or session history." actions={<><SimulatedBadge label="DEMO workspace" /><Link to="/monitoring" className="btn-primary">Open monitoring</Link></>} />
+      <Card className="py-16 text-center"><p className="text-lg font-semibold text-ink">No demo activity yet</p><p className="mt-2 text-sm text-ink-faint">Initialize a session in Monitoring when you are ready to begin.</p></Card>
+    </div>
+  )
 
   return (
     <div className="space-y-6">

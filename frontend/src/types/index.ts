@@ -13,6 +13,7 @@ export interface User {
   email: string
   role: UserRole
   avatarInitials?: string
+  isDemo?: boolean
 }
 
 export interface AuthResponse {
@@ -47,7 +48,7 @@ export interface MonitoringSession {
   patientId: string
   startedAt: string
   endedAt: string | null
-  status: 'active' | 'paused' | 'completed' | 'aborted'
+  status: 'initialized' | 'active' | 'paused' | 'completed' | 'aborted'
   durationSeconds: number
   connection: ConnectionState
   mode: 'live' | 'demo'

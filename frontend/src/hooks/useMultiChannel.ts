@@ -50,6 +50,8 @@ export interface MultiChannelState {
   t: number[]
   running: boolean
   setRunning: (v: boolean) => void
+  clear: () => void
+  pushExternal: (points: { t: number; channel: number; raw: number; filtered: number }[]) => void
   /** Slice the snapshot to the last `sec` seconds. */
   windowed: (sec: number) => { t: number[]; data: MultiChannelData }
 }
@@ -60,7 +62,7 @@ export function useMultiChannel(initialRunning = true): MultiChannelState {
     // Prefill so charts are populated immediately (pure, StrictMode-safe).
     const buf = emptyBuffer()
     const now = simNow()
-    for (let i = CAP; i > 0; i--) push(buf, now - i / FS)
+    if (initialRunning) for (let i = CAP; i > 0; i--) push(buf, now - i / FS)
     bufferRef.current = buf
   }
   const clock = useRef({ offset: 0, pausedAt: initialRunning ? 0 : Date.now() })
@@ -76,9 +78,40 @@ export function useMultiChannel(initialRunning = true): MultiChannelState {
     })
   }, [])
 
+  const clear = useCallback(() => {
+    const buf = bufferRef.current
+    buf.t = []
+    for (const id of CHANNEL_IDS) { buf.ch[id].raw = []; buf.ch[id].filtered = [] }
+    buf.lastWall = Date.now()
+    setVersion((v) => v + 1)
+  }, [])
+
+  const pushExternal = useCallback((points: { t: number; channel: number; raw: number; filtered: number }[]) => {
+    const buf = bufferRef.current
+    const grouped = new Map<number, typeof points>()
+    for (const point of points) grouped.set(point.t, [...(grouped.get(point.t) || []), point])
+    for (const [t, samples] of grouped) {
+      buf.t.push(t)
+      for (let index = 0; index < CHANNEL_IDS.length; index++) {
+        const p = samples.find((sample) => sample.channel === index) || samples[0]
+        const channel = CHANNEL_IDS[index]
+        const gain = index === 0 ? 1 : index === 1 ? 0.86 : 0.72
+        buf.ch[channel].raw.push(p.raw * gain)
+        buf.ch[channel].filtered.push(p.filtered * gain)
+      }
+    }
+    const excess = buf.t.length - CAP
+    if (excess > 0) { buf.t.splice(0, excess); for (const channel of CHANNEL_IDS) { buf.ch[channel].raw.splice(0, excess); buf.ch[channel].filtered.splice(0, excess) } }
+    if (points.length) buf.lastWall = Date.now()
+    setVersion((v) => v + 1)
+  }, [])
+
   useEffect(() => {
     bufferRef.current.running = running
-    if (!running) return
+    if (!running) {
+      const snap = window.setInterval(() => setVersion((v) => v + 1), 500)
+      return () => window.clearInterval(snap)
+    }
     let last = bufferRef.current.t[bufferRef.current.t.length - 1]
     const id = window.setInterval(() => {
       const target = simNow() - clock.current.offset
@@ -119,5 +152,5 @@ export function useMultiChannel(initialRunning = true): MultiChannelState {
     [snapshot],
   )
 
-  return { bufferRef, data: snapshot.data, t: snapshot.t, running, setRunning, windowed }
+  return { bufferRef, data: snapshot.data, t: snapshot.t, running, setRunning, clear, pushExternal, windowed }
 }
