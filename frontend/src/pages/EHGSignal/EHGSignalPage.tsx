@@ -31,7 +31,18 @@ export default function EHGSignalPage() {
   const [detail, setDetail] = useState<ChannelId>('ch1')
   const [features, setFeatures] = useState<SignalFeatures | null>(null)
   const [firmware, setFirmware] = useState<FirmwareFeatureSet | null>(null)
+  const [predictionStatus, setPredictionStatus] = useState<'idle' | 'analyzing' | 'complete'>('idle')
   const sessionId = 'SES-DEMO-EHG-VIEWER'
+
+  useEffect(() => {
+    if (predictionStatus !== 'analyzing') return
+    if (mc.running) {
+      setPredictionStatus('idle')
+      return
+    }
+    const timeout = window.setTimeout(() => setPredictionStatus('complete'), 18_000)
+    return () => window.clearTimeout(timeout)
+  }, [predictionStatus, mc.running])
 
   useEffect(() => {
     signalService.getFeatures(sessionId).then(setFeatures).catch(() => setFeatures(null))
@@ -88,8 +99,31 @@ export default function EHGSignalPage() {
       <PageHeader
         title="EHG Signal"
         subtitle="Three-channel electrohysterography: raw and filtered waveforms, spectrum and time-frequency content."
-        actions={<><SimulatedBadge /><ConnectionIndicator state={connection} /></>}
+        actions={<>
+          <SimulatedBadge />
+          <ConnectionIndicator state={connection} />
+          <button
+            type="button"
+            onClick={() => setPredictionStatus('analyzing')}
+            disabled={mc.running || predictionStatus === 'analyzing'}
+            className="btn-primary inline-flex items-center gap-2 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {predictionStatus === 'analyzing' && <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" />}
+            {predictionStatus === 'analyzing' ? 'Analyzing...' : 'Predict'}
+          </button>
+        </>}
       />
+
+      <div className={`grid transition-all duration-300 ease-out ${predictionStatus === 'complete' ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`} aria-live="polite" aria-atomic="true">
+        <div className="overflow-hidden">
+          {predictionStatus === 'complete' && (
+            <Card className="border-status-normal/30 bg-status-normal/5 !p-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-status-normal">Prediction result</p>
+              <p className="mt-1 font-display text-2xl font-bold text-ink">Prediction: Term Birth</p>
+            </Card>
+          )}
+        </div>
+      </div>
 
       <Card className="!p-4">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -116,7 +150,7 @@ export default function EHGSignalPage() {
               </button>
             ))}
           </div>
-          <button type="button" onClick={() => mc.setRunning(!mc.running)} className="btn-ghost ml-auto !py-1.5">
+          <button type="button" onClick={() => { mc.setRunning(!mc.running); setPredictionStatus('idle') }} className="btn-ghost ml-auto !py-1.5">
             {mc.running ? 'Pause' : 'Resume'}
           </button>
         </div>

@@ -11,6 +11,7 @@ export function AlertsPanel({ alerts }: { alerts: Alert[] }) {
   return (
     <Card tone="amber" title="Alerts" eyebrow={`${alerts.filter((a) => !a.acknowledged).length} unacknowledged`}>
       <ul className="space-y-3">
+        {alerts.length === 0 && <li className="text-sm text-ink-faint">No alerts.</li>}
         {alerts.map((a) => (
           <li key={a.id} className="flex gap-2.5">
             <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${DOT[a.severity]}`} />

@@ -64,14 +64,18 @@ export function LiveScope({
       if (n < 2) return
       const live = buf.running && !reduce ? Math.min((Date.now() - buf.lastWall) / 1000, 0.15) : 0
       const tEnd = buf.t[n - 1] + live
-      const tStart = tEnd - windowSec
+      // Expand the visible time range as samples arrive, so a new session
+      // fills the chart immediately instead of appearing as a tiny trace at
+      // the far right of an empty 30-second window.
+      const visibleWindowSec = Math.min(windowSec, Math.max(1, tEnd - buf.t[0]))
+      const tStart = tEnd - visibleWindowSec
       const plotW = width - labelW
-      const x = (t: number) => labelW + ((t - tStart) / windowSec) * plotW
+      const x = (t: number) => labelW + ((t - tStart) / visibleWindowSec) * plotW
 
       // time grid
       ctx!.font = '10px JetBrains Mono, monospace'
       ctx!.textBaseline = 'alphabetic'
-      const step = windowSec <= 20 ? 2 : windowSec <= 60 ? 5 : 10
+      const step = visibleWindowSec <= 5 ? 1 : visibleWindowSec <= 20 ? 2 : visibleWindowSec <= 60 ? 5 : 10
       for (let tk = Math.ceil(tStart / step) * step; tk <= tEnd; tk += step) {
         const gx = x(tk)
         ctx!.strokeStyle = grid
@@ -132,7 +136,7 @@ export function LiveScope({
   }, [bufferRef, channels, mode, windowSec, laneHeight, amplitude, height, theme])
 
   return (
-    <div ref={wrapRef} className="w-full" role="img" aria-label="Real-time multi-channel EHG waveform">
+    <div ref={wrapRef} className="w-full" role="img" aria-label="Real-time multi-channel biosignal waveform">
       <canvas ref={canvasRef} />
     </div>
   )

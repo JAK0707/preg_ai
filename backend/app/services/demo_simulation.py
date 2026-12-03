@@ -157,39 +157,32 @@ async def change_session(session_id: str, action: str):
 
 def make_reading(session):
     sequence = int(session.get("sequence", 0)) + 1
-    pattern = session.get("pattern") or random.choice(("NORMAL", "WARNING", "CRITICAL"))
-    age = float(sequence)
+    pattern = "NORMAL"
     rng = random.Random(f"pregai-demo:{session['id']}:{sequence}")
-    baseline = 0.45 + rng.uniform(-0.035, 0.035)
-    if pattern == "WARNING":
-        baseline += min(0.7, age * 0.008) + (0.45 if sequence % 17 == 0 else 0)
-    elif pattern == "CRITICAL":
-        baseline += (1.25 + rng.random() * 0.65) if sequence % 6 < 3 else rng.uniform(-0.1, 0.2)
+    baseline = 0.28 + 0.04 * math.sin(sequence * 0.035) + rng.uniform(-0.015, 0.015)
 
     stamp = datetime.now(timezone.utc).isoformat()
     points = []
     for index in range(20):
         timestamp = (sequence - 1) + index / 20
-        wave = baseline * math.sin(2 * math.pi * 0.42 * timestamp) + 0.12 * math.sin(2 * math.pi * 1.1 * timestamp)
+        wave = (
+            baseline * math.sin(2 * math.pi * 0.42 * timestamp)
+            + 0.10 * math.sin(2 * math.pi * 1.1 * timestamp + 0.3)
+            + 0.025 * math.sin(2 * math.pi * 0.08 * timestamp)
+        )
         for channel, gain in enumerate((1.0, 0.86, 0.72)):
-            spike = (0.7 + rng.random() * 0.25) * (1 if index % 2 else -1) if pattern == "CRITICAL" and sequence % 6 < 3 else 0
-            filtered = gain * wave + spike
+            motion = (rng.random() - 0.5) * 0.3 if rng.random() < 0.015 else 0
+            filtered = gain * wave
             points.append({
                 "t": timestamp,
                 "channel": channel,
-                "raw": filtered + rng.uniform(-0.035, 0.035),
+                "raw": filtered + motion + rng.uniform(-0.025, 0.025),
                 "filtered": filtered,
             })
-    severity = "critical" if pattern == "CRITICAL" and sequence % 6 < 3 else (
-        "warning" if pattern == "WARNING" and (sequence % 17 == 0 or age > 45) else "normal"
-    )
-    alert = "Critical threshold exceeded" if severity == "critical" else (
-        "Elevated uterine activity" if severity == "warning" and sequence % 17 == 0 else None
-    )
     return {
         "sessionId": session["id"], "sequence": sequence, "generatedAt": stamp,
-        "pattern": pattern, "severity": severity, "points": points,
-        "value": round(baseline, 3), "alert": alert,
+        "pattern": pattern, "severity": "normal", "points": points,
+        "value": round(baseline, 3), "alert": None,
     }
 
 
