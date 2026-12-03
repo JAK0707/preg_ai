@@ -15,8 +15,7 @@ export function usePatients() {
     setError(null)
     // The remote demo account has no /patients backend endpoint. Give it the
     // same synthetic patient roster as local demo mode instead of an empty list.
-    const request = user?.isDemo ? mockPatientService.list() : patientService.list()
-    request
+    (user?.isDemo ? mockPatientService.list() : patientService.list())
       .then(setPatients)
       .catch(() => setError('Unable to load patients right now.'))
       .finally(() => setLoading(false))
