@@ -45,11 +45,30 @@ export function Topbar() {
       <p className="text-sm font-semibold uppercase tracking-[0.14em] text-ink">{current?.label || 'PREG AI'}</p>
       <div className="flex items-center gap-4">
         {user?.isDemo && (
-          <button onClick={toggleSimulation} disabled={busy} className="rounded-xl bg-status-critical px-4 py-2 text-xs font-bold tracking-wide text-white shadow-sm transition hover:brightness-110 disabled:opacity-60">
-            {session?.status === 'active' ? 'STOP SIMULATION' : 'START SIMULATION'}
+          <button
+            type="button"
+            onClick={toggleSimulation}
+            disabled={busy}
+            title={session?.status === 'active' ? 'Stop simulation' : 'Start simulation'}
+            aria-label={session?.status === 'active' ? 'Stop simulation' : 'Start simulation'}
+            aria-busy={busy}
+            className={`inline-flex h-11 w-11 items-center justify-center rounded-full border border-red-300/30 text-white shadow-[0_0_12px_rgba(239,68,68,0.35)] transition-all duration-200 ease-out hover:scale-105 hover:shadow-[0_0_20px_rgba(239,68,68,0.5)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 focus-visible:ring-offset-2 focus-visible:ring-offset-base disabled:cursor-wait disabled:opacity-60 ${session?.status === 'active' ? 'bg-red-800 hover:bg-red-700' : 'bg-red-600 hover:bg-red-500'}`}
+          >
+            {session?.status === 'active' ? (
+              <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
+                <rect x="7.5" y="7.5" width="9" height="9" rx="1.25" fill="currentColor" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" className="h-5 w-5">
+                <path d="M2.5 8.8a15 15 0 0 1 19 0" />
+                <path d="M5.5 12.8a10 10 0 0 1 13 0" />
+                <path d="M8.7 16.5a5 5 0 0 1 6.6 0" />
+                <circle cx="12" cy="20" r="1" fill="currentColor" stroke="none" />
+              </svg>
+            )}
           </button>
         )}
-        {user?.isDemo && controlError && <span role="alert" className="text-xs text-status-critical">{controlError}</span>}
+        {user?.isDemo && controlError && <span role="alert" className="sr-only">{controlError}</span>}
         <ConnectionIndicator state={user?.isDemo ? (streamState === 'connected' ? 'demo' : streamState) : isDemoMode ? 'demo' : 'connected'} />
         <div className="h-4 w-px bg-border" />
         <p className="font-mono text-xs text-ink-faint">
