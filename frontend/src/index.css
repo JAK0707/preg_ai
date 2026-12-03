@@ -1,0 +1,153 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Dark theme — navy-tinted near-black, same accent family as light mode
+     so switching modes doesn't change the app's identity, just its canvas. */
+  :root,
+  :root[data-theme='dark'] {
+    --c-base: 10 15 23;
+    --c-base-raised: 12 18 27;
+    --c-surface: 14 32 40;
+    --c-surface-elevated: 18 40 49;
+    --c-surface-hover: 24 52 62;
+    --c-border: 30 52 62;
+    --c-border-subtle: 22 38 47;
+    --c-ink: 244 247 250;
+    --c-ink-muted: 155 170 182;
+    --c-ink-faint: 100 117 130;
+    --c-brand: 34 225 240;
+    --c-brand-dim: 12 190 208;
+    --c-brand-glow: 110 236 246;
+    --c-secondary: 52 211 153;
+    --c-secondary-dim: 16 160 110;
+    --c-accent-purple: 167 139 250;
+    --c-accent-purple-dim: 139 92 246;
+    --c-accent-gold: 251 191 36;
+    --c-accent-gold-dim: 217 119 6;
+    --c-status-normal: 52 211 153;
+    --c-status-warning: 251 191 36;
+    --c-status-critical: 248 113 113;
+    --c-status-disconnected: 100 116 139;
+    --c-status-demo: 129 140 248;
+    --c-on-brand: 6 22 28;
+    --bg-glow-1: 0.07;
+    --bg-glow-2: 0.04;
+  }
+
+  /* Light theme — the default. Paper-white background with a deep navy
+     primary, teal secondary, and violet/gold decorative accents, matching
+     the NIRMAY / SIH pitch deck's palette. */
+  :root[data-theme='light'] {
+    --c-base: 245 245 243;
+    --c-base-raised: 255 255 255;
+    --c-surface: 255 255 255;
+    --c-surface-elevated: 238 241 246;
+    --c-surface-hover: 231 235 242;
+    --c-border: 221 226 234;
+    --c-border-subtle: 233 236 241;
+    --c-ink: 30 36 48;
+    --c-ink-muted: 91 100 114;
+    --c-ink-faint: 139 147 161;
+    --c-brand: 30 58 95;
+    --c-brand-dim: 23 44 74;
+    --c-brand-glow: 51 90 138;
+    --c-secondary: 13 148 136;
+    --c-secondary-dim: 15 118 110;
+    --c-accent-purple: 124 58 237;
+    --c-accent-purple-dim: 91 33 182;
+    --c-accent-gold: 180 131 33;
+    --c-accent-gold-dim: 146 90 22;
+    --c-status-normal: 5 150 105;
+    --c-status-warning: 217 119 6;
+    --c-status-critical: 220 38 38;
+    --c-status-disconnected: 100 116 139;
+    --c-status-demo: 99 102 241;
+    --c-on-brand: 255 255 255;
+    --bg-glow-1: 0.05;
+    --bg-glow-2: 0.04;
+  }
+
+  html {
+    @apply bg-base text-ink;
+  }
+  body {
+    @apply font-sans antialiased;
+    background:
+      radial-gradient(circle at 15% 0%, rgb(var(--c-brand) / var(--bg-glow-1)), transparent 42%),
+      radial-gradient(circle at 85% 15%, rgb(var(--c-secondary) / var(--bg-glow-2)), transparent 38%),
+      rgb(var(--c-base));
+    min-height: 100vh;
+    transition: background-color 200ms ease;
+  }
+  h1, h2, h3, h4 {
+    @apply font-display tracking-tight;
+  }
+  ::selection {
+    background: rgb(var(--c-brand) / 0.3);
+  }
+  *:focus-visible {
+    outline: 2px solid rgb(var(--c-brand));
+    outline-offset: 2px;
+  }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgb(var(--c-border)); border-radius: 8px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgb(var(--c-surface-hover)); }
+}
+
+@layer components {
+  .card {
+    @apply relative bg-surface border border-border rounded-2xl bg-card-sheen;
+  }
+  .card-amber  { background-color: rgb(var(--c-accent-gold) / 0.07); border-color: rgb(var(--c-accent-gold) / 0.22); }
+  .card-violet { background-color: rgb(var(--c-accent-purple) / 0.08); border-color: rgb(var(--c-accent-purple) / 0.22); }
+  .card-emerald{ background-color: rgb(var(--c-secondary) / 0.07); border-color: rgb(var(--c-secondary) / 0.22); }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold transition-all duration-200 hover:bg-brand-glow hover:shadow-glow-sm;
+    color: rgb(var(--c-on-brand));
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-transparent px-4 py-2.5 text-sm font-medium text-ink transition-all duration-200 hover:border-brand/50 hover:bg-surface-hover;
+  }
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.18em] text-brand;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer utilities {
+  button:not(:disabled), a {
+    transition-property: color, background-color, border-color, transform, box-shadow, opacity;
+    transition-duration: 150ms;
+  }
+  button:not(:disabled):active {
+    transform: scale(0.97);
+  }
+  .stagger-in {
+    animation: fadeInUp 0.45s ease-out both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@layer utilities {
+  .wave-scan {
+    background: linear-gradient(90deg, transparent, rgb(var(--c-brand) / 0.18), transparent);
+    animation: waveScan 5s linear infinite;
+  }
+}
+@keyframes waveScan {
+  from { transform: translateX(0); }
+  to { transform: translateX(min(80vw, 820px)); }
+}
