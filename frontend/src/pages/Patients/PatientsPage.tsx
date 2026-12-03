@@ -7,20 +7,80 @@ import { StatusBadge } from '@/components/common/StatusBadge'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
 import { Spinner } from '@/components/common/Spinner'
-import type { RiskLevel } from '@/types'
+import { useAuth } from '@/context/AuthContext'
+import type { Patient, RiskLevel } from '@/types'
 
 type SortKey = 'name' | 'gestationalAgeWeeks' | 'lastSessionAt'
 
+// Frontend-only examples for the admin patients list. These records are never
+// sent to the API or included in the shared mock patient service.
+const ADMIN_SAMPLE_PATIENTS: Patient[] = [
+  {
+    id: 'SAMPLE-PT-001', name: 'Aarohi Mehta', age: 29, gestationalAgeWeeks: 31,
+    gravida: 2, para: 1, riskFlag: 'normal', lastSessionAt: '2026-11-29T09:30:00.000Z',
+    assignedClinician: 'Dr. R. Chandran', tags: ['sample'],
+  },
+  {
+    id: 'SAMPLE-PT-002', name: 'Ishita Rao', age: 26, gestationalAgeWeeks: 35,
+    gravida: 1, para: 0, riskFlag: 'warning', lastSessionAt: '2026-11-28T14:15:00.000Z',
+    assignedClinician: 'Dr. R. Chandran', tags: ['sample', 'follow-up'],
+  },
+  {
+    id: 'SAMPLE-PT-003', name: 'Naina Kapoor', age: 33, gestationalAgeWeeks: 27,
+    gravida: 3, para: 2, riskFlag: 'critical', lastSessionAt: '2026-11-27T11:00:00.000Z',
+    assignedClinician: 'Dr. R. Chandran', tags: ['sample', 'high-risk'],
+  },
+  {
+    id: 'SAMPLE-PT-004', name: 'Sara Thomas', age: 24, gestationalAgeWeeks: 22,
+    gravida: 1, para: 0, riskFlag: 'normal', lastSessionAt: null,
+    assignedClinician: 'Unassigned', tags: ['sample'],
+  },
+  {
+    id: 'SAMPLE-PT-005', name: 'Diya Menon', age: 31, gestationalAgeWeeks: 29,
+    gravida: 2, para: 1, riskFlag: 'warning', lastSessionAt: '2026-11-26T08:45:00.000Z',
+    assignedClinician: 'Dr. R. Chandran', tags: ['sample', 'monitor'],
+  },
+  {
+    id: 'SAMPLE-PT-006', name: 'Mira Das', age: 27, gestationalAgeWeeks: 33,
+    gravida: 1, para: 0, riskFlag: 'normal', lastSessionAt: '2026-11-25T13:20:00.000Z',
+    assignedClinician: 'Dr. R. Chandran', tags: ['sample'],
+  },
+  {
+    id: 'SAMPLE-PT-007', name: 'Leela Nambiar', age: 35, gestationalAgeWeeks: 36,
+    gravida: 4, para: 2, riskFlag: 'critical', lastSessionAt: '2026-11-24T10:10:00.000Z',
+    assignedClinician: 'Dr. R. Chandran', tags: ['sample', 'high-risk'],
+  },
+  {
+    id: 'SAMPLE-PT-008', name: 'Pooja Sethi', age: 23, gestationalAgeWeeks: 25,
+    gravida: 1, para: 0, riskFlag: 'normal', lastSessionAt: '2026-11-23T16:00:00.000Z',
+    assignedClinician: 'Unassigned', tags: ['sample'],
+  },
+  {
+    id: 'SAMPLE-PT-009', name: 'Anika Bose', age: 30, gestationalAgeWeeks: 32,
+    gravida: 2, para: 1, riskFlag: 'warning', lastSessionAt: '2026-11-22T07:35:00.000Z',
+    assignedClinician: 'Dr. R. Chandran', tags: ['sample', 'follow-up'],
+  },
+  {
+    id: 'SAMPLE-PT-010', name: 'Tara Kulkarni', age: 28, gestationalAgeWeeks: 20,
+    gravida: 1, para: 0, riskFlag: 'normal', lastSessionAt: null,
+    assignedClinician: 'Unassigned', tags: ['sample'],
+  },
+]
+
 export default function PatientsPage() {
+  const { user } = useAuth()
   const { patients, loading, error, reload } = usePatients()
   const [query, setQuery] = useState('')
   const [riskFilter, setRiskFilter] = useState<RiskLevel | 'all'>('all')
   const [sortKey, setSortKey] = useState<SortKey>('name')
   const [adding, setAdding] = useState(false)
   const navigate = useNavigate()
+  const visiblePatients = user?.role === 'admin'
+    ? [...patients, ...ADMIN_SAMPLE_PATIENTS]
+    : patients
 
   const filtered = useMemo(() => {
-    let list = patients.filter((p) => p.name.toLowerCase().includes(query.toLowerCase()) || p.id.toLowerCase().includes(query.toLowerCase()))
+    let list = visiblePatients.filter((p) => p.name.toLowerCase().includes(query.toLowerCase()) || p.id.toLowerCase().includes(query.toLowerCase()))
     if (riskFilter !== 'all') list = list.filter((p) => p.riskFlag === riskFilter)
     list = [...list].sort((a, b) => {
       if (sortKey === 'name') return a.name.localeCompare(b.name)
@@ -28,13 +88,13 @@ export default function PatientsPage() {
       return (b.lastSessionAt || '').localeCompare(a.lastSessionAt || '')
     })
     return list
-  }, [patients, query, riskFilter, sortKey])
+  }, [visiblePatients, query, riskFilter, sortKey])
 
   return (
     <div className="space-y-5">
       <PageHeader
         title="Patients"
-        subtitle={`${patients.length} patients registered`}
+        subtitle={`${visiblePatients.length} patients registered`}
         actions={<button onClick={() => setAdding(true)} className="btn-primary">+ New patient</button>}
       />
 
@@ -87,11 +147,13 @@ export default function PatientsPage() {
             </thead>
             <tbody>
               {filtered.map((p) => (
-                <tr key={p.id} onClick={() => navigate(`/patients/${p.id}`)} className="cursor-pointer border-b border-border-subtle transition-colors last:border-0 hover:bg-surface-hover">
+                <tr key={p.id} onClick={() => { if (!p.id.startsWith('SAMPLE-')) navigate(`/patients/${p.id}`) }} className={`border-b border-border-subtle transition-colors last:border-0 hover:bg-surface-hover ${p.id.startsWith('SAMPLE-') ? '' : 'cursor-pointer'}`}>
                   <td className="px-4 py-3">
-                    <Link to={`/patients/${p.id}`} className="font-medium text-ink hover:text-brand">
-                      {p.name}
-                    </Link>
+                    {p.id.startsWith('SAMPLE-') ? (
+                      <span className="font-medium text-ink">{p.name}</span>
+                    ) : (
+                      <Link to={`/patients/${p.id}`} className="font-medium text-ink hover:text-brand">{p.name}</Link>
+                    )}
                     <p className="text-xs text-ink-faint">{p.id} · Age {p.age}</p>
                   </td>
                   <td className="px-4 py-3 text-ink-muted">{p.gestationalAgeWeeks} wks</td>
