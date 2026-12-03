@@ -1,5 +1,4 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { usePatient } from '@/hooks/usePatient'
 import { Card } from '@/components/common/Card'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { Spinner } from '@/components/common/Spinner'
@@ -9,14 +8,44 @@ import { useEffect, useState } from 'react'
 import { riskService } from '@/services/riskService'
 import { reportService } from '@/services/reportService'
 import type { Report, RiskAssessment } from '@/types'
+import type { MonitoringSession, Patient } from '@/types'
+import { demoSessions, findDemoPatient } from '@/pages/Patients/demoPatients'
+import { patientService } from '@/services/patientService'
 
 export default function PatientDetailsPage() {
   const { id } = useParams<{ id: string }>()
-  const { patient, sessions, loading, error } = usePatient(id)
+  const [patient, setPatient] = useState<Patient | null>(null)
+  const [sessions, setSessions] = useState<MonitoringSession[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [demoRecord, setDemoRecord] = useState(false)
   const navigate = useNavigate()
   const [starting, setStarting] = useState(false)
   const [assessments, setAssessments] = useState<RiskAssessment[]>([])
   const [reports, setReports] = useState<Report[]>([])
+
+  useEffect(() => {
+    if (!id) return
+    setLoading(true)
+    setError(null)
+    setDemoRecord(false)
+    patientService.get(id)
+      .then((record) => {
+        setPatient(record)
+        return patientService.sessions(id).then(setSessions).catch(() => setSessions([]))
+      })
+      .catch(() => {
+        const record = findDemoPatient(id)
+        if (record) {
+          setPatient(record)
+          setSessions(demoSessions(id))
+          setDemoRecord(true)
+        } else {
+          setError('Unable to load this patient.')
+        }
+      })
+      .finally(() => setLoading(false))
+  }, [id])
 
   useEffect(() => {
     if (!id) return
@@ -49,6 +78,7 @@ export default function PatientDetailsPage() {
           <div className="flex items-center gap-3">
             <h1 className="font-display text-3xl font-bold tracking-tight text-ink">{patient.name}</h1>
             <StatusBadge level={patient.riskFlag} />
+            {demoRecord && <span className="rounded-full border border-status-warning/30 bg-status-warning/10 px-2 py-0.5 text-xs text-status-warning">Demo data</span>}
           </div>
           <p className="mt-1.5 text-base text-ink-muted">
             {patient.id} · Age {patient.age} · {patient.gestationalAgeWeeks} weeks gestation · G{patient.gravida}P{patient.para}
