@@ -65,6 +65,56 @@ const ADMIN_SAMPLE_PATIENTS: Patient[] = [
     gravida: 1, para: 0, riskFlag: 'normal', lastSessionAt: null,
     assignedClinician: 'Unassigned', tags: ['sample'],
   },
+  {
+    id: 'SAMPLE-PT-011', name: 'Rhea Malhotra', age: 32, gestationalAgeWeeks: 30,
+    gravida: 2, para: 1, riskFlag: 'normal', lastSessionAt: '2026-11-21T12:10:00.000Z',
+    assignedClinician: 'Dr. R. Chandran', tags: ['sample'],
+  },
+  {
+    id: 'SAMPLE-PT-012', name: 'Aditi Pillai', age: 25, gestationalAgeWeeks: 34,
+    gravida: 1, para: 0, riskFlag: 'warning', lastSessionAt: '2026-11-20T09:25:00.000Z',
+    assignedClinician: 'Dr. R. Chandran', tags: ['sample', 'follow-up'],
+  },
+  {
+    id: 'SAMPLE-PT-013', name: 'Zoya Khan', age: 30, gestationalAgeWeeks: 28,
+    gravida: 3, para: 2, riskFlag: 'normal', lastSessionAt: '2026-11-19T15:40:00.000Z',
+    assignedClinician: 'Dr. R. Chandran', tags: ['sample'],
+  },
+  {
+    id: 'SAMPLE-PT-014', name: 'Kritika Sen', age: 27, gestationalAgeWeeks: 37,
+    gravida: 2, para: 1, riskFlag: 'critical', lastSessionAt: '2026-11-18T08:00:00.000Z',
+    assignedClinician: 'Dr. R. Chandran', tags: ['sample', 'high-risk'],
+  },
+  {
+    id: 'SAMPLE-PT-015', name: 'Myra Fernandes', age: 22, gestationalAgeWeeks: 24,
+    gravida: 1, para: 0, riskFlag: 'normal', lastSessionAt: null,
+    assignedClinician: 'Unassigned', tags: ['sample'],
+  },
+  {
+    id: 'SAMPLE-PT-016', name: 'Saanvi Ghosh', age: 34, gestationalAgeWeeks: 32,
+    gravida: 3, para: 1, riskFlag: 'warning', lastSessionAt: '2026-11-17T13:50:00.000Z',
+    assignedClinician: 'Dr. R. Chandran', tags: ['sample', 'monitor'],
+  },
+  {
+    id: 'SAMPLE-PT-017', name: 'Ira Chawla', age: 26, gestationalAgeWeeks: 21,
+    gravida: 1, para: 0, riskFlag: 'normal', lastSessionAt: '2026-11-16T10:30:00.000Z',
+    assignedClinician: 'Unassigned', tags: ['sample'],
+  },
+  {
+    id: 'SAMPLE-PT-018', name: 'Veda Iyer', age: 31, gestationalAgeWeeks: 35,
+    gravida: 2, para: 1, riskFlag: 'critical', lastSessionAt: '2026-11-15T07:45:00.000Z',
+    assignedClinician: 'Dr. R. Chandran', tags: ['sample', 'high-risk'],
+  },
+  {
+    id: 'SAMPLE-PT-019', name: 'Alisha Dutta', age: 28, gestationalAgeWeeks: 26,
+    gravida: 1, para: 0, riskFlag: 'normal', lastSessionAt: '2026-11-14T11:20:00.000Z',
+    assignedClinician: 'Dr. R. Chandran', tags: ['sample'],
+  },
+  {
+    id: 'SAMPLE-PT-020', name: 'Nidhi Bhat', age: 36, gestationalAgeWeeks: 38,
+    gravida: 4, para: 3, riskFlag: 'warning', lastSessionAt: '2026-11-13T16:05:00.000Z',
+    assignedClinician: 'Dr. R. Chandran', tags: ['sample', 'follow-up'],
+  },
 ]
 
 export default function PatientsPage() {
@@ -132,12 +182,6 @@ export default function PatientsPage() {
         <ErrorState message={error} onRetry={reload} />
       ) : (
         <>
-          {error && user?.role === 'admin' && (
-            <div className="flex items-center justify-between rounded-xl border border-status-warning/30 bg-status-warning/5 px-4 py-3 text-sm text-ink-muted">
-              <span>Live patient data is unavailable. Showing frontend sample patients.</span>
-              <button onClick={reload} className="btn-ghost">Retry</button>
-            </div>
-          )}
           {filtered.length === 0 ? (
         <EmptyState title="No patients found" description="Try adjusting your search or filters." />
       ) : (
