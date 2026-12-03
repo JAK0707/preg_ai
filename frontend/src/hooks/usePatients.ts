@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Patient } from '@/types'
 import { patientService } from '@/services/patientService'
+import { mockPatientService } from '@/services/mock/mockPatientService'
 import { useAuth } from '@/context/AuthContext'
 
 export function usePatients() {
@@ -10,11 +11,11 @@ export function usePatients() {
   const [error, setError] = useState<string | null>(null)
 
   const reload = useCallback(() => {
-    if (user?.isDemo) { setPatients([]); setLoading(false); return }
     setLoading(true)
     setError(null)
-    patientService
-      .list()
+    // The remote demo account has no /patients backend endpoint. Give it the
+    // same synthetic patient roster as local demo mode instead of an empty list.
+    (user?.isDemo ? mockPatientService.list() : patientService.list())
       .then(setPatients)
       .catch(() => setError('Unable to load patients right now.'))
       .finally(() => setLoading(false))
