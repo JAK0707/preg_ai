@@ -18,6 +18,16 @@ app = FastAPI(
     description="EHG-based pregnancy monitoring and preterm-risk assessment API",
     version="1.0.0"
 )
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "https://preg-ai-beryl.vercel.app",
+        "http://localhost:5173",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 logger = logging.getLogger(__name__)
 _demo_generator_task = None
 
@@ -58,15 +68,6 @@ async def stop_demo_generator():
 @app.exception_handler(RedisUnavailable)
 async def internal_error_handler(request: Request, exc: Exception):
     return JSONResponse(status_code=503, content={"detail": "Demo simulation storage is unavailable"})
-
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 
 app.include_router(
