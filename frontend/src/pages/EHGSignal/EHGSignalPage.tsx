@@ -240,14 +240,6 @@ export default function EHGSignalPage() {
             ))}
           </dl>
         </Card>
-        <Card title="Processing">
-          <dl className="space-y-3 text-sm">
-            <Row label="Filter type" value={features?.filterType || '—'} />
-            <Row label="Filter order" value={features ? String(features.filterOrder) : '—'} />
-            <Row label="Processing delay" value={features ? `${features.processingDelayMs.toFixed(1)} ms` : '—'} />
-            <Row label="Phase lag" value={features?.phaseLagMs != null ? `${features.phaseLagMs} ms` : 'Not available'} />
-          </dl>
-        </Card>
         <Card title="Session metadata">
           <dl className="space-y-3 text-sm">
             <Row label="Sampling rate" value={`${FS} Hz (windowed / downsampled)`} />
@@ -258,9 +250,6 @@ export default function EHGSignalPage() {
         </Card>
       </div>
 
-      <Card title="Extracted features" eyebrow="Current ESP32 firmware feature set">
-        {firmware ? <FirmwareFeatureGrid features={firmware} /> : <p className="text-sm text-ink-faint">Loading…</p>}
-      </Card>
     </div>
   )
 }
